@@ -319,6 +319,31 @@ class Life:
         for i in range(self.num):
             self.rect.center = (WIDTH-50*(i+1), HEIGHT-50)
             screen.blit(self.image, self.rect)
+# 追加機能２：重力場に関するクラス
+class Gravity(pg.sprite.Sprite):
+    """
+    画面全体を覆う透明度のある黒い矩形を一定時間表示し，
+    範囲内の爆弾と敵機を打ち落とす
+    """
+    def __init__(self, life: int):
+        """
+        重力場Surfaceを生成する
+        引数 life：発動時間（フレーム数）
+        """
+        super().__init__()
+        self.life = life
+        self.image = pg.Surface((WIDTH, HEIGHT))
+        pg.draw.rect(self.image, (0, 0, 0), (0, 0, WIDTH, HEIGHT))
+        self.image.set_alpha(128)
+        self.rect = self.image.get_rect()
+
+    def update(self):
+        """
+        発動時間を1減算し，0未満になったら重力場を削除する
+        """
+        self.life -= 1
+        if self.life < 0:
+            self.kill()
 
 
 def main():
@@ -333,6 +358,7 @@ def main():
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
     life = Life(3)
+    gravs = pg.sprite.Group()  # 重力場のグループ
 
     tmr = 0
     clock = pg.time.Clock()
@@ -356,6 +382,10 @@ def main():
                 score.value -= 100
                 bird.state = "hyper"
 
+            if event.type == pg.KEYDOWN and event.key == pg.K_RETURN and score.value > 200:
+                # リターンキー押下かつスコアが200より大：重力場を発動（消費スコア200）
+                score.value -= 200
+                gravs.add(Gravity(400))
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -374,6 +404,12 @@ def main():
         for bomb in pg.sprite.groupcollide(bombs, beams, True, True).keys():  # ビームと衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
             score.value += 1  # 1点アップ
+
+        # 重力場内の爆弾と敵機を爆発させて削除する（スコア加算はしない）
+        for bomb in pg.sprite.groupcollide(bombs, gravs, True, False).keys():
+            exps.add(Explosion(bomb, 50))  # 爆発エフェクト
+        for emy in pg.sprite.groupcollide(emys, gravs, True, False).keys():
+            exps.add(Explosion(emy, 100))  # 爆発エフェクト
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
             if bird.state == "hyper":
@@ -398,6 +434,8 @@ def main():
         bombs.draw(screen)
         exps.update()
         exps.draw(screen)
+        gravs.update()
+        gravs.draw(screen)
         score.update(screen)
         life.update(screen)
         pg.display.update()
