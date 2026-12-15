@@ -300,6 +300,8 @@ class EMP:
         pg.draw.rect(image, (255, 255, 0), (0, 0, WIDTH, HEIGHT))
         image.set_alpha(80)
         screen.blit(image, rect)
+
+
 class Life:
     """
     3つの残機を用意するクラス
@@ -319,6 +321,8 @@ class Life:
         for i in range(self.num):
             self.rect.center = (WIDTH-50*(i+1), HEIGHT-50)
             screen.blit(self.image, self.rect)
+
+
 # 追加機能２：重力場に関するクラス
 class Gravity(pg.sprite.Sprite):
     """
