@@ -300,6 +300,25 @@ class EMP:
         pg.draw.rect(image, (255, 255, 0), (0, 0, WIDTH, HEIGHT))
         image.set_alpha(80)
         screen.blit(image, rect)
+class Life:
+    """
+    3つの残機を用意するクラス
+    残機が0になるまで死なない
+    """
+    def __init__(self, num: int):
+        points = [(16*math.sin(t/100)**3 +20,
+        -(13*math.cos(t/100)-5*math.cos(2*t/100)-2*math.cos(3*t/100)-math.cos(4*t/100)) +20
+        ) for t in range(0, 628) ]
+        self.image = pg.Surface((40, 40))
+        self.image.set_colorkey((0, 0, 0))
+        self.rect = self.image.get_rect()
+        pg.draw.polygon(self.image, (255, 0, 0), points)
+        self.num = num
+
+    def update(self, screen: pg.Surface):
+        for i in range(self.num):
+            self.rect.center = (WIDTH-50*(i+1), HEIGHT-50)
+            screen.blit(self.image, self.rect)
 
 
 def main():
@@ -313,6 +332,8 @@ def main():
     beams = pg.sprite.Group()
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
+    life = Life(3)
+
     tmr = 0
     clock = pg.time.Clock()
     while True:
@@ -360,11 +381,13 @@ def main():
                 score.value += 1
                 continue
             if bomb.state == "active":
-                bird.change_img(8, screen)  # こうかとん悲しみエフェクト
-                score.update(screen)
-                pg.display.update()
-                time.sleep(2)
-                return
+                life.num -= 1
+                if life.num == 0:
+                    bird.change_img(8, screen)  # こうかとん悲しみエフェクト
+                    score.update(screen)
+                    pg.display.update()
+                    time.sleep(2)
+                    return
 
         bird.update(key_lst, screen)
         beams.update()
@@ -376,6 +399,7 @@ def main():
         exps.update()
         exps.draw(screen)
         score.update(screen)
+        life.update(screen)
         pg.display.update()
         tmr += 1
         clock.tick(50)
